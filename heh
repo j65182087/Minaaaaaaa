@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birthday Quest</title>
+<style>
+  :root{
+    --bg: linear-gradient(160deg,#FDF0F2 0%,#F9DDE3 60%,#F3CCD6 100%);
+    --card:#FFFBFB;
+    --ink:#5B3A44;
+    --sub:#9A707C;
+    --accent:#D2537E;
+    --line:#F0D5DC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);background-attachment:fixed;
+    color:var(--ink);min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:2.5rem 1rem 4rem;line-height:1.6;
+  }
+  header{text-align:center;margin-bottom:2rem}
+  header h1{font-weight:300;font-size:2.2rem;letter-spacing:-.5px}
+  header p{color:var(--sub);margin-top:.4rem}
+
+  .bar{
+    width:100%;max-width:680px;display:flex;align-items:center;gap:12px;
+    background:#FBE9ED;border-radius:60px;padding:10px 18px;margin-bottom:1.8rem;
+  }
+  .bar-track{flex:1;height:7px;background:#F3D4DC;border-radius:20px;overflow:hidden}
+  .bar-fill{height:100%;width:0;background:var(--accent);border-radius:20px;transition:width .5s ease}
+  .bar-label{font-size:.8rem;font-weight:700;color:var(--sub);white-space:nowrap}
+
+  .card{
+    width:100%;max-width:680px;background:var(--card);
+    border:1px solid var(--line);border-radius:26px;
+    padding:2rem;margin-bottom:1.6rem;
+    box-shadow:0 12px 36px rgba(190,110,135,.10);
+  }
+  .card h2{font-size:1.2rem;font-weight:600;text-align:center}
+  .card .hint{text-align:center;color:var(--sub);font-size:.9rem;margin:.3rem 0 1.4rem}
+
+  /* memory */
+  .memory{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;max-width:380px;margin:0 auto}
+  .tile{
+    aspect-ratio:1;border-radius:14px;background:#F6DFE5;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.7rem;cursor:pointer;user-select:none;
+    transition:background .25s,transform .15s,border-color .25s;
+    border:2px solid transparent;color:#C99AA8;font-weight:700;
+  }
+  .tile:hover{transform:translateY(-2px)}
+  .tile.up{background:#fff;border-color:var(--accent);color:var(--ink)}
+  .tile.matched{background:#EAF6EC;border-color:#8FCB9B;cursor:default;transform:none}
+
+  /* pipes */
+  .pipes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:290px;margin:0 auto}
+  .pipe{
+    aspect-ratio:1;border-radius:12px;background:#FBF0F3;
+    border:2px solid #EFD6DE;cursor:pointer;position:relative;
+    transition:border-color .2s,background .2s;overflow:hidden;
+  }
+  .pipe:hover{background:#F7E4EA}
+  .pipe svg{display:block;width:100%;height:100%}
+  .pipe svg line{stroke:#D9A8B6;stroke-width:15;stroke-linecap:round}
+  .pipe.src svg line,.pipe.dst svg line{stroke:#E38AA8}
+  .pipes.solved .pipe{border-color:#8FCB9B;background:#F1FAF3}
+  .pipes.solved .pipe svg line{stroke:#6FBF86}
+  .pipe .badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.1rem;pointer-events:none}
+
+  /* simon */
+  .simon{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:260px;margin:0 auto}
+  .pad{aspect-ratio:1;border:none;border-radius:18px;cursor:pointer;opacity:.55;transition:opacity .12s,transform .12s}
+  .pad[data-i="0"]{background:#F7C6D4}
+  .pad[data-i="1"]{background:#F2A6BD}
+  .pad[data-i="2"]{background:#E97EA4}
+  .pad[data-i="3"]{background:#D2537E}
+  .pad.lit{opacity:1;transform:scale(.94)}
+  .status{text-align:center;font-weight:600;color:var(--sub);min-height:1.6em;margin-top:1rem}
+  .btn{
+    display:block;margin:1rem auto 0;padding:.65rem 1.8rem;border:none;border-radius:60px;
+    background:var(--accent);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;
+    transition:opacity .2s;
+  }
+  .btn:hover{opacity:.88}
+  .btn.hidden{display:none}
+
+  /* letter */
+  .letter{display:none;width:100%;max-width:620px;animation:rise .9s ease both}
+  .letter.show{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  .paper{
+    background-color:#F6E7D6;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
+    padding:3rem 2.4rem;border-radius:3px;border:1px solid #E4D2BC;
+    box-shadow:0 6px 26px rgba(90,60,40,.18);
+    font-family:Georgia,'Times New Roman',serif;color:#43301F;line-height:1.85;
+  }
+  .paper h2{font-size:1.7rem;margin-bottom:1.1rem;color:#5C3B26}
+  .paper p{margin-bottom:1rem}
+  .sign{text-align:right;margin-top:2rem}
+  @media(max-width:480px){
+    .card{padding:1.5rem}
+    .paper{padding:2rem 1.5rem}
+    header h1{font-size:1.8rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Birthday Quest</h1>
+  <p>Three trials. One letter.</p>
+</header>
+
+<div class="bar">
+  <div class="bar-track"><div class="bar-fill" id="fill"></div></div>
+  <div class="bar-label" id="label">0 / 3</div>
+</div>
+
+<div class="card">
+  <h2>The Mines</h2>
+  <p class="hint">Flip two blocks. Find all six pairs.</p>
+  <div class="memory" id="memory"></div>
+</div>
+
+<div class="card">
+  <h2>The Dark Tunnel</h2>
+  <p class="hint">Rotate the pipes to link the battery to the lantern.</p>
+  <div class="pipes" id="pipes"></div>
+</div>
+
+<div class="card">
+  <h2>The Ridge</h2>
+  <p class="hint">Watch the lanterns, then repeat. Three rounds.</p>
+  <div class="simon">
+    <button class="pad" data-i="0"></button>
+    <button class="pad" data-i="1"></button>
+    <button class="pad" data-i="2"></button>
+    <button class="pad" data-i="3"></button>
+  </div>
+  <div class="status" id="simonStatus">Press start</div>
+  <button class="btn" id="simonStart">Start</button>
+</div>
+
+<div class="letter" id="letter">
+  <div class="paper">
+    <h2>Happy 19th</h2>
+    <p>We've only known each other a little while, and I'm already glad we crossed paths. I catch myself smiling when your name shows up on my phone. I was going to be normal about that, but apparently I built you an island instead.</p>
+    <p>I hope nineteen gives you more of whatever makes you feel like yourself — good people, jokes that are still funny the next day, and plans you actually look forward to.</p>
+    <p>And today, I hope you do at least one thing purely because you want to.</p>
+    <p>No grand speech. I just wanted you to have something with your name on it, made for no reason other than it's your birthday and I wanted to make you smile.</p>
+    <p>I'd like to know you better, whenever we get the chance.</p>
+    <p class="sign">— Jacob</p>
+  </div>
+</div>
+
+<script>
+/* ---------- progress ---------- */
+const done = new Set();
+const fill = document.getElementById('fill');
+const label = document.getElementById('label');
+const letter = document.getElementById('letter');
+function complete(name){
+  if (done.has(name)) return;
+  done.add(name);
+  fill.style.width = (done.size/3*100) + '%';
+  label.textContent = done.size + ' / 3';
+  if (done.size === 3) letter.classList.add('show');
+}
+
+/* ---------- 1. memory ---------- */
+(function(){
+  const icons = ['💎','💎','🧱','🧱','❤️','❤️','🌾','🌾','🥚','🥚','🍰','🍰'];
+  const grid = document.getElementById('memory');
+  let first = null, lock = false, pairs = 0;
+
+  icons.sort(() => Math.random() - .5).forEach(icon => {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.dataset.icon = icon;
+    t.textContent = '?';
+    t.addEventListener('click', () => {
+      if (lock || t.classList.contains('up') || t.classList.contains('matched')) return;
+      t.classList.add('up');
+      t.textContent = icon;
+      if (!first) { first = t; return; }
+      if (first.dataset.icon === icon) {
+        first.classList.add('matched'); t.classList.add('matched');
+        first = null;
+        if (++pairs === 6) complete('memory');
+      } else {
+        lock = true;
+        const a = first; first = null;
+        setTimeout(() => {
+          a.classList.remove('up'); a.textContent = '?';
+          t.classList.remove('up'); t.textContent = '?';
+          lock = false;
+        }, 700);
+      }
+    });
+    grid.appendChild(t);
+  });
+})();
+
+/* ---------- 2. pipes ---------- */
+(function(){
+  const N=1,E=2,S=4,W=8;
+  const defs = [
+    {m:N|S, r:1, src:true}, {m:N|S, r:1}, {m:N|E, r:2},
+    {m:N|S, r:0},           {m:N|E, r:1}, {m:N|S, r:0},
+    {m:N|S, r:3},           {m:N|E, r:0}, {m:N|S, r:1, dst:true}
+  ];
+  const state = defs.map(d => ({m:d.m, r:Math.floor(Math.random()*4), src:!!d.src, dst:!!d.dst}));
+  const grid = document.getElementById('pipes');
+
+  const rot = (m,k) => { for(let i=0;i<k;i++){ let n=0; if(m&N)n|=E; if(m&E)n|=S; if(m&S)n|=W; if(m&W)n|=N; m=n; } return m; };
+  const maskOf = t => rot(t.m, t.r);
+
+  function solved(){
+    const masks = state.map(maskOf);
+    const opp = {1:4, 4:1, 2:8, 8:2};
+    const dr = {1:-1, 4:1, 2:0, 8:0};
+    const dc = {1:0, 4:0, 2:1, 8:-1};
+    const seen = new Set(['0,0']);
+    const stack = [[0,0]];
+    while (stack.length) {
+      const [r,c] = stack.pop();
+      for (const d of [N,E,S,W]) {
+        if (!(masks[r*3+c] & d)) continue;
+        const nr = r + dr[d], nc = c + dc[d];
+        if (nr<0||nr>2||nc<0||nc>2) continue;
+        if (!(masks[nr*3+nc] & opp[d])) continue;
+        const key = nr+','+nc;
+        if (!seen.has(key)) { seen.add(key); stack.push([nr,nc]); }
+      }
+    }
+    return seen.has('2,2');
+  }
+
+  function draw(){
+    grid.innerHTML = '';
+    const masks = state.map(maskOf);
+    state.forEach((t,i) => {
+      const el = document.createElement('div');
+      el.className = 'pipe' + (t.src ? ' src' : '') + (t.dst ? ' dst' : '');
+      const m = masks[i];
+      const seg = [];
+      if (m & N) seg.push('<line x1="50" y1="0" x2="50" y2="50"/>');
+      if (m & E) seg.push('<line x1="50" y1="50" x2="100" y2="50"/>');
+      if (m & S) seg.push('<line x1="50" y1="50" x2="50" y2="100"/>');
+      if (m & W) seg.push('<line x1="0" y1="50" x2="50" y2="50"/>');
+      el.innerHTML = `<svg viewBox="0 0 100 100">${seg.join('')}</svg>` +
+        (t.src ? '<div class="badge">🔋</div>' : '') +
+        (t.dst ? '<div class="badge">🏮</div>' : '');
+      el.addEventListener('click', () => {
+        if (grid.classList.contains('solved')) return;
+        state[i].r = (state[i].r + 1) % 4;
+        draw();
+      });
+      grid.appendChild(el);
+    });
+    if (solved()) { grid.classList.add('solved'); complete('pipes'); }
+  }
+
+  // never start already-solved
+  let guard = 0;
+  while (solved() && guard++ < 50) state.forEach(t => t.r = Math.floor(Math.random()*4));
+  draw();
+})();
+
+/* ---------- 3. simon ---------- */
+(function(){
+  const pads = [...document.querySelectorAll('.pad')];
+  const status = document.getElementById('simonStatus');
+  const startBtn = document.getElementById('simonStart');
+  let seq = [], idx = 0, round = 0, accepting = false, finished = false;
+
+  pads.forEach(p => p.addEventListener('click', () => {
+    if (!accepting) return;
+    const i = +p.dataset.i;
+    if (i !== seq[idx]) { fail(); return; }
+    if (++idx === seq.length) {
+      accepting = false;
+      if (round >= 3) {
+        finished = true;
+        status.textContent = 'Perfect. Quest complete.';
+        startBtn.classList.add('hidden');
+        complete('simon');
+      } else {
+        status.textContent = 'Nice. Next round…';
+        setTimeout(nextRound, 900);
+      }
+    }
+  }));
+
+  function flash(i){
+    const p = pads[i];
+    p.classList.add('lit');
+    setTimeout(() => p.classList.remove('lit'), 280);
+  }
+
+  function play(){
+    status.textContent = 'Watch…';
+    accepting = false;
+    let i = 0;
+    const t = setInterval(() => {
+      if (i >= seq.length) {
+        clearInterval(t);
+        status.textContent = 'Your turn';
+        idx = 0;
+        accepting = true;
+        return;
+      }
+      flash(seq[i++]);
+    }, 620);
+  }
+
+  function nextRound(){
+    round++;
+    seq.push(Math.floor(Math.random()*4));
+    startBtn.classList.add('hidden');
+    play();
+  }
+
+  function fail(){
+    accepting = false;
+    status.textContent = 'Missed one. Starting over…';
+    round = 0; seq = []; idx = 0;
+    setTimeout(() => { if (!finished) nextRound(); }, 1300);
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (finished) return;
+    round = 0; seq = []; idx = 0;
+    nextRound();
+  });
+})();
+</script>
+</body>
+</html>
